@@ -17,7 +17,7 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION = '0.1.4';
+    public const VERSION = '0.1.5';
     public const TAB     = 'mouser';
 
     public static function boot(): void
@@ -25,11 +25,12 @@ final class Plugin
         add_action('plugins_loaded', static function (): void {
             load_plugin_textdomain('taxapimouser', false, dirname(plugin_basename(dirname(__DIR__, 2) . '/wp-tax-api-mouser.php')) . '/languages');
 
-            // The contract lives in the modeller (0.2.174 or later); without it there is nothing to register with.
-            // D-1501: the settings tab draws its fields with ListPage::field, which the modeller has from 0.2.174 on.
-            if (! class_exists(ShopMailParser::class) || ! class_exists(\Taxmod\WordPress\Plugin::class, false) || version_compare(\Taxmod\WordPress\Plugin::VERSION, '0.2.174', '<')) {
+            // The contract lives in the modeller (0.2.304 or later); without it there is nothing to register with.
+            // D-1501: the settings tab draws its fields with ListPage::field, which the modeller has from 0.2.174 on; D-1661: its
+            // button is ListPage::button with `action`, from 0.2.304 on.
+            if (! class_exists(ShopMailParser::class) || ! class_exists(\Taxmod\WordPress\Plugin::class, false) || version_compare(\Taxmod\WordPress\Plugin::VERSION, '0.2.304', '<')) {
                 add_action('admin_notices', static fn () => print '<div class="notice notice-warning"><p><strong>Taxmod Mouser:</strong> '
-                    . esc_html__('needs the Taxonomy Modeller 0.2.174 or later and Taxmod Mail 0.6.0 or later.', 'taxapimouser') . '</p></div>');
+                    . esc_html__('needs the Taxonomy Modeller 0.2.304 or later and Taxmod Mail 0.6.0 or later.', 'taxapimouser') . '</p></div>');
 
                 return;
             }
@@ -95,7 +96,9 @@ final class Plugin
 
         $query = isset($_GET['taxapimouser_test']) ? sanitize_text_field(wp_unslash((string) $_GET['taxapimouser_test'])) : '';
         $html .= '<h3>' . esc_html__('Test search', 'taxapimouser') . '</h3><p>' . ListPage::field(InputKind::Line, '', $query, ['id' => 'taxapimouser_test', 'placeholder' => 'BC547C']) . ' '
-            . '<button type="button" class="button" onclick="var q=document.getElementById(\'taxapimouser_test\').value;var u=new URL(location.href);u.searchParams.set(\'taxapimouser_test\',q);location.href=u">' . esc_html__('Search', 'taxapimouser') . '</button></p>';
+            . ListPage::button(__('Search', 'taxapimouser'), action: 'taxapimouser-test') . '</p>';
+        // D-1661: the button's act is the page again with the part number (assets/test-search.js), not the settings form.
+        wp_enqueue_script('taxapimouser-test-search', plugins_url('assets/test-search.js', dirname(__DIR__, 2) . '/wp-tax-api-mouser.php'), [], self::VERSION, true);
 
         if ($query === '' || $key->key() === null) {
             return $html;
