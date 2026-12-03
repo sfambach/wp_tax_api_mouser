@@ -17,7 +17,7 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION = '0.1.4';
+    public const VERSION = '0.1.5';
     public const TAB     = 'mouser';
 
     public static function boot(): void
