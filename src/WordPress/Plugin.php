@@ -17,7 +17,12 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION = '0.1.5';
+    public const VERSION = '0.1.6';
+    /**
+     * The oldest modeller this release stands on (U3, W1-07): the gate asks it and the notice names it, so the two cannot
+     * drift. A plain string — read before the modeller is loaded, it must name none of its classes (outage of 26.11.2026).
+     */
+    public const MIN_MODELLER = '0.2.304';
     public const TAB     = 'mouser';
 
     public static function boot(): void
@@ -25,12 +30,16 @@ final class Plugin
         add_action('plugins_loaded', static function (): void {
             load_plugin_textdomain('taxapimouser', false, dirname(plugin_basename(dirname(__DIR__, 2) . '/wp-tax-api-mouser.php')) . '/languages');
 
-            // The contract lives in the modeller (0.2.304 or later); without it there is nothing to register with.
+            // The contract lives in the modeller (MIN_MODELLER or later); without it there is nothing to register with.
             // D-1501: the settings tab draws its fields with ListPage::field, which the modeller has from 0.2.174 on; D-1661: its
             // button is ListPage::button with `action`, from 0.2.304 on.
-            if (! class_exists(ShopMailParser::class) || ! class_exists(\Taxmod\WordPress\Plugin::class, false) || version_compare(\Taxmod\WordPress\Plugin::VERSION, '0.2.304', '<')) {
+            if (! class_exists(ShopMailParser::class) || ! class_exists(\Taxmod\WordPress\Plugin::class, false) || version_compare(\Taxmod\WordPress\Plugin::VERSION, self::MIN_MODELLER, '<')) {
                 add_action('admin_notices', static fn () => print '<div class="notice notice-warning"><p><strong>Taxmod Mouser:</strong> '
-                    . esc_html__('needs the Taxonomy Modeller 0.2.304 or later and Taxmod Mail 0.6.0 or later.', 'taxapimouser') . '</p></div>');
+                    . esc_html(sprintf(
+                        /* translators: %s: the oldest Taxonomy Modeller version this module runs with */
+                        __('needs the Taxonomy Modeller %s or later and Taxmod Mail 0.6.0 or later.', 'taxapimouser'),
+                        self::MIN_MODELLER
+                    )) . '</p></div>');
 
                 return;
             }
