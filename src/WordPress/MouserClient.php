@@ -2,18 +2,20 @@
 
 namespace TaxApiMouser\WordPress;
 
+use Taxmod\Core\Http\HttpRequest;
+use Taxmod\Core\Http\HttpTransport;
 use TaxApiMouser\Core\MouserApiError;
 use TaxApiMouser\Core\MouserSearch;
 
 /**
- * The calls to Mouser over WordPress HTTP. A search is kept for an hour per query and quantity, so the purchasing page
+ * The calls to Mouser over the modeller's limited port (D-1713). A search is kept for an hour per query and quantity, so the purchasing page
  * does not ask Mouser again on every reload.
  */
 final class MouserClient
 {
     private const CACHE = 3600;
 
-    public function __construct(private readonly StoredKey $key = new StoredKey())
+    public function __construct(private readonly StoredKey $key = new StoredKey(), private readonly ?HttpTransport $transport = null)
     {
     }
 
@@ -28,20 +30,12 @@ final class MouserClient
         $answer  = get_transient($cache);
 
         if (! is_array($answer)) {
-            $response = wp_remote_post(MouserSearch::BASE . $request['path'] . '?apiKey=' . rawurlencode($key), [
-                'timeout' => 15,
-                'headers' => ['Content-Type' => 'application/json', 'Accept' => 'application/json'],
-                'body'    => (string) wp_json_encode($request['body']),
-            ]);
+            $response = ($this->transport ?? Transport::make())->send(new HttpRequest('POST', MouserSearch::BASE . $request['path'] . '?apiKey=' . rawurlencode($key),
+                ['Content-Type' => 'application/json', 'Accept' => 'application/json'], (string) wp_json_encode($request['body'])));
+            $answer   = $response->json();
 
-            if (is_wp_error($response)) {
-                throw MouserApiError::unreachable($response->get_error_message());
-            }
-
-            $answer = json_decode((string) wp_remote_retrieve_body($response), true);
-
-            if (! is_array($answer)) {
-                throw MouserApiError::unreachable('HTTP ' . wp_remote_retrieve_response_code($response));
+            if ($answer === []) {
+                throw MouserApiError::unreachable('HTTP ' . $response->status);
             }
 
             $offers = MouserSearch::offers($answer, max(1, $quantity));

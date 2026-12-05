@@ -72,6 +72,11 @@ final class Plugin
         $offers = is_array($offers) ? $offers : [];
         $key    = new StoredKey();
 
+        // D-1713: without the modeller's limited port no call goes out unbraked.
+        if (! Transport::available()) {
+            return $offers;
+        }
+
         if ($key->key() === null) {
             return $offers;
         }
@@ -111,6 +116,10 @@ final class Plugin
 
         if ($query === '' || $key->key() === null) {
             return $html;
+        }
+
+        if (! Transport::available()) {
+            return $html . '<div class="notice notice-warning inline"><p>' . esc_html__('The Taxonomy Modeller has no call limits yet (D-1713); update it first.', 'taxapimouser') . '</p></div>';
         }
 
         try {
@@ -161,6 +170,9 @@ final class Plugin
         return match ($e->reason) {
             'no_key'      => __('No Mouser API key stored.', 'taxapimouser'),
             'empty_query' => __('Nothing to search for.', 'taxapimouser'),
+            'busy'        => __('Too many calls just now; Mouser is left alone for a minute.', 'taxapimouser'),
+            /* translators: %s: the calls allowed per day */
+            'day_used'    => sprintf(__('The %s calls of today are used up; searches made before still show.', 'taxapimouser'), $e->detail),
             /* translators: %s: Mouser's message */
             'refused'     => sprintf(__('Mouser refused: %s', 'taxapimouser'), $e->detail),
             /* translators: %s: the transport error */

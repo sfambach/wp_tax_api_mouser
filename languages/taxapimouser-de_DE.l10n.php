@@ -30,5 +30,8 @@ return [
         'needs the Taxonomy Modeller %s or later and Taxmod Mail 0.6.0 or later.' => 'braucht den Taxonomy Modeller ab %s und Taxmod Mail ab 0.6.0.',
         'run "composer install" in the plugin folder — the autoloader is missing.'       => 'im Plugin-Ordner «composer install» ausführen — der Autoloader fehlt.',
         'stored — leave empty to keep it'                                                => 'gespeichert — leer lassen, um ihn zu behalten',
+        'The %s calls of today are used up; searches made before still show.' => 'Die %s Abfragen von heute sind aufgebraucht; frühere Suchen werden weiter angezeigt.',
+        'The Taxonomy Modeller has no call limits yet (D-1713); update it first.' => 'Der Taxonomy Modeller hat noch keine Abfrage-Limits (D-1713); bitte zuerst aktualisieren.',
+        'Too many calls just now; Mouser is left alone for a minute.' => 'Gerade zu viele Abfragen; Mouser wird eine Minute in Ruhe gelassen.',
     ],
 ];
