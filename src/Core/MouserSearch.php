@@ -48,7 +48,7 @@ final class MouserSearch
      * @param array<string, mixed> $answer the decoded JSON
      * @return list<array{merchant: string, number: string, maker: string, maker_number: string, description: string, stock: int, price: string|null, currency: string, min: int, mult: int, url: string}>
      */
-    public static function offers(array $answer, int $quantity): array
+    public static function offers(array $answer): array
     {
         $errors = is_array($answer['Errors'] ?? null) ? $answer['Errors'] : [];
 
@@ -67,7 +67,7 @@ final class MouserSearch
                 continue;
             }
 
-            [$price, $currency] = self::priceFor((array) ($part['PriceBreaks'] ?? []), $quantity);
+            [$breaks, $currency] = self::breaks((array) ($part['PriceBreaks'] ?? []));
             $out[] = [
                 'merchant'     => self::MERCHANT,
                 'number'       => trim((string) $part['MouserPartNumber']),
@@ -75,7 +75,7 @@ final class MouserSearch
                 'maker_number' => trim((string) ($part['ManufacturerPartNumber'] ?? '')),
                 'description'  => trim((string) ($part['Description'] ?? '')),
                 'stock'        => (int) ($part['AvailabilityInStock'] ?? 0),
-                'price'        => $price,
+                'breaks'       => $breaks,
                 'currency'     => $currency,
                 'min'          => max(1, (int) ($part['Min'] ?? 1)),
                 'mult'         => max(1, (int) ($part['Mult'] ?? 1)),
@@ -87,32 +87,27 @@ final class MouserSearch
     }
 
     /**
-     * The price of the highest break the quantity reaches — or of the first, when it reaches none — as a decimal with a point.
+     * The price breaks as read, [from quantity, unit price] with a decimal point, and their currency; which break applies
+     * Taxmod Stock decides for the quantity bought (Prüftor G8, 05.12.).
      *
      * @param array<mixed> $breaks
-     * @return array{0: string|null, 1: string}
+     * @return array{0: list<array{0: int, 1: string}>, 1: string}
      */
-    public static function priceFor(array $breaks, int $quantity): array
+    public static function breaks(array $breaks): array
     {
-        $chosen = null;
+        $out      = [];
+        $currency = '';
 
         foreach ($breaks as $break) {
-            if (! is_array($break)) {
-                continue;
-            }
+            $price = is_array($break) ? self::decimal((string) ($break['Price'] ?? '')) : null;
 
-            $chosen ??= $break;
-
-            if ((int) ($break['Quantity'] ?? 0) <= $quantity && (int) ($break['Quantity'] ?? 0) >= (int) ($chosen['Quantity'] ?? 0)) {
-                $chosen = $break;
+            if ($price !== null) {
+                $out[]      = [max(1, (int) ($break['Quantity'] ?? 1)), $price];
+                $currency   = $currency === '' ? (string) ($break['Currency'] ?? '') : $currency;
             }
         }
 
-        if ($chosen === null) {
-            return [null, ''];
-        }
-
-        return [self::decimal((string) ($chosen['Price'] ?? '')), (string) ($chosen['Currency'] ?? '')];
+        return [$out, $currency];
     }
 
     /** «0,129 €», «1.234,50 €» or «$0.13» as «0.129», «1234.50», «0.13»: the last separator is the decimal point. */

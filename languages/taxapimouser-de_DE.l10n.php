@@ -22,7 +22,7 @@ return [
         'No Mouser API key stored.'                                                      => 'Kein Mouser-API-Schlüssel gespeichert.',
         'Nothing found.'                                                                 => 'Nichts gefunden.',
         'Nothing to search for.'                                                         => 'Nichts zu suchen.',
-        'Price (1 pc)'                                                                   => 'Preis (1 Stk.)',
+        'Price breaks'                                                                   => 'Preisstaffel',
         'Search'                                                                         => 'Suchen',
         'Test search'                                                                    => 'Testsuche',
         'The key comes from TAXMOUSER_API_KEY in wp-config.php.'                         => 'Der Schlüssel kommt aus TAXMOUSER_API_KEY in wp-config.php.',

@@ -8,7 +8,7 @@ Mouser connection for the [Taxonomy Modeller](https://github.com/sfambach/wp-tax
 - **Search API** (D-1027 E6): with the API key from My Mouser › APIs (tab «Mouser», stored encrypted in the modeller's vault,
   or `TAXMOUSER_API_KEY` in wp-config.php) the purchasing page «Einkauf» of
   [Taxmod Stock](https://github.com/sfambach/wp_tax_stock) 0.4.2+ shows Mouser offers per position — Mouser number, maker,
-  stock, the price of the break the quantity reaches — through the filter `taxmod_supplier_offers`. A search is kept for
+  stock, the price breaks as read (Taxmod Stock picks the break for the quantity bought; needs modeller 0.2.343 for `StoredSecrets`) — through the filter `taxmod_supplier_offers`. A search is kept for
   an hour. The tab has a test search.
 - **Not yet:** cart and order history (same key, waiting for Mouser to unlock them).
 
