@@ -19,14 +19,14 @@ final class MouserSearchTest extends TestCase
         MouserSearch::request(' ');
     }
 
-    public function testTheAnswerBecomesOffersWithThePriceOfTheBreakTheQuantityReaches(): void
+    public function testTheAnswerBecomesOffersWithTheirPriceBreaksAsRead(): void
     {
         $answer = json_decode((string) file_get_contents(__DIR__ . '/fixtures/search-bc547c.json'), true);
-        $offers = MouserSearch::offers($answer, 25);
+        $offers = MouserSearch::offers($answer);
 
         self::assertSame('637-BC547C', $offers[0]['number']);
-        self::assertSame(['Mouser', 'BC547C', 20280, '0.081', 'EUR'], [$offers[0]['merchant'], $offers[0]['maker_number'], $offers[0]['stock'], $offers[0]['price'], $offers[0]['currency']]);
-        self::assertSame('0.129', MouserSearch::offers($answer, 1)[0]['price']);
+        self::assertSame(['Mouser', 'BC547C', 20280, '0.081', 'EUR'], [$offers[0]['merchant'], $offers[0]['maker_number'], $offers[0]['stock'], $offers[0]['breaks'][1][1], $offers[0]['currency']]);
+        self::assertSame([[1, '0.129'], [10, '0.081']], array_slice($offers[0]['breaks'], 0, 2));
     }
 
     public function testPricesInEveryNotation(): void
@@ -41,13 +41,13 @@ final class MouserSearchTest extends TestCase
     public function testErrorsAndARefusedKeyAreRefusals(): void
     {
         try {
-            MouserSearch::offers(['Errors' => [['Code' => 'Invalid', 'Message' => 'Invalid unique identifier.']]], 1);
+            MouserSearch::offers(['Errors' => [['Code' => 'Invalid', 'Message' => 'Invalid unique identifier.']]]);
             self::fail('errors are no offers');
         } catch (MouserApiError $e) {
             self::assertSame('refused', $e->reason);
         }
 
         $this->expectException(MouserApiError::class);
-        MouserSearch::offers(['Message' => 'Authorization has been denied for this request.'], 1);
+        MouserSearch::offers(['Message' => 'Authorization has been denied for this request.']);
     }
 }

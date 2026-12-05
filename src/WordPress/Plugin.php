@@ -4,6 +4,8 @@ namespace TaxApiMouser\WordPress;
 
 use Taxmod\Core\Description\InputKind;
 use Taxmod\WordPress\Admin\ListPage;
+use Taxmod\WordPress\Import\StoredSecret;
+use Taxmod\WordPress\Import\StoredSecrets;
 use TaxApiMouser\Core\MouserApiError;
 use TaxApiMouser\Core\MouserMailParser;
 use Taxmod\Core\Import\Mail\ShopMailParser;
@@ -17,12 +19,12 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION = '0.1.6';
+    public const VERSION = '0.1.7';
     /**
      * The oldest modeller this release stands on (U3, W1-07): the gate asks it and the notice names it, so the two cannot
      * drift. A plain string — read before the modeller is loaded, it must name none of its classes (outage of 26.11.2026).
      */
-    public const MIN_MODELLER = '0.2.304';
+    public const MIN_MODELLER = '0.2.343';
     public const TAB     = 'mouser';
 
     public static function boot(): void
@@ -45,7 +47,7 @@ final class Plugin
             }
 
             // D-1027 E6: Mouser's offers for a position of a demand, when a key is there.
-            add_filter('taxmod_supplier_offers', [self::class, 'offers'], 10, 3);
+            add_filter('taxmod_supplier_offers', [self::class, 'offers'], 10, 2);
 
             $reader = new MouserMailParser(self::VERSION);
             add_filter('taxmail_parsers', static fn (array $parsers): array => [...$parsers, $reader]);
@@ -67,17 +69,22 @@ final class Plugin
      * @param array<string, mixed> $offers `list` of offers plus optional `errors` (merchant => text)
      * @return array<string, mixed>
      */
-    public static function offers(mixed $offers, string $query, int $quantity): array
+    public static function offers(mixed $offers, string $query): array
     {
         $offers = is_array($offers) ? $offers : [];
-        $key    = new StoredKey();
+        $key    = self::keys();
 
-        if ($key->key() === null) {
+        // D-1713: without the modeller's limited port no call goes out unbraked.
+        if (! Transport::available()) {
+            return $offers;
+        }
+
+        if ($key->values() === null) {
             return $offers;
         }
 
         try {
-            $offers['list'] = [...(array) ($offers['list'] ?? []), ...(new MouserClient($key))->search($query, $quantity)];
+            $offers['list'] = [...(array) ($offers['list'] ?? []), ...(new MouserClient($key))->search($query)];
         } catch (MouserApiError $e) {
             $offers['errors']['Mouser'] = self::message($e);
         }
@@ -88,7 +95,7 @@ final class Plugin
     /** The key (never shown again once stored) and a test search, which writes nothing. */
     private static function render(): string
     {
-        $key  = new StoredKey();
+        $key  = self::keys();
         $html = '<h3>' . esc_html__('API', 'taxapimouser') . '</h3>';
 
         if ($key->broken()) {
@@ -109,12 +116,16 @@ final class Plugin
         // D-1661: the button's act is the page again with the part number (assets/test-search.js), not the settings form.
         wp_enqueue_script('taxapimouser-test-search', plugins_url('assets/test-search.js', dirname(__DIR__, 2) . '/wp-tax-api-mouser.php'), [], self::VERSION, true);
 
-        if ($query === '' || $key->key() === null) {
+        if ($query === '' || $key->values() === null) {
             return $html;
         }
 
+        if (! Transport::available()) {
+            return $html . '<div class="notice notice-warning inline"><p>' . esc_html__('The Taxonomy Modeller has no call limits yet (D-1713); update it first.', 'taxapimouser') . '</p></div>';
+        }
+
         try {
-            $offers = (new MouserClient($key))->search($query, 1);
+            $offers = (new MouserClient($key))->search($query);
         } catch (MouserApiError $e) {
             return $html . '<div class="notice notice-error inline"><p>' . esc_html(self::message($e)) . '</p></div>';
         }
@@ -124,11 +135,11 @@ final class Plugin
         foreach (array_slice($offers, 0, 5) as $offer) {
             $rows .= '<tr><td><a href="' . esc_url((string) $offer['url']) . '" target="_blank" rel="noopener">' . esc_html((string) $offer['number']) . '</a></td><td>'
                 . esc_html($offer['maker'] . ' ' . $offer['maker_number']) . '</td><td>' . esc_html((string) $offer['description']) . '</td><td>'
-                . esc_html((string) $offer['stock']) . '</td><td>' . esc_html(($offer['price'] ?? '—') . ' ' . $offer['currency']) . '</td></tr>';
+                . esc_html((string) $offer['stock']) . '</td><td>' . esc_html(self::breaks($offer)) . '</td></tr>';
         }
 
         return $html . '<table class="widefat striped"><thead><tr><th>' . esc_html__('Mouser no.', 'taxapimouser') . '</th><th>' . esc_html__('Maker', 'taxapimouser') . '</th><th>'
-            . esc_html__('Description', 'taxapimouser') . '</th><th>' . esc_html__('In stock', 'taxapimouser') . '</th><th>' . esc_html__('Price (1 pc)', 'taxapimouser') . '</th></tr></thead><tbody>'
+            . esc_html__('Description', 'taxapimouser') . '</th><th>' . esc_html__('In stock', 'taxapimouser') . '</th><th>' . esc_html__('Price breaks', 'taxapimouser') . '</th></tr></thead><tbody>'
             . ($rows === '' ? '<tr><td colspan="5">' . esc_html__('Nothing found.', 'taxapimouser') . '</td></tr>' : $rows) . '</tbody></table>';
     }
 
@@ -139,7 +150,7 @@ final class Plugin
      */
     private static function save(array $post): bool
     {
-        $key = new StoredKey();
+        $key = self::keys();
 
         if ($key->fromConstant()) {
             return true;
@@ -151,9 +162,9 @@ final class Plugin
             return true;
         }
 
-        $key->save(is_string($post['taxapimouser_key'] ?? null) ? trim(sanitize_text_field($post['taxapimouser_key'])) : '');
+        $key->save([is_string($post['taxapimouser_key'] ?? null) ? trim(sanitize_text_field($post['taxapimouser_key'])) : '']);
 
-        return $key->key() !== null;
+        return $key->values() !== null;
     }
 
     private static function message(MouserApiError $e): string
@@ -161,6 +172,9 @@ final class Plugin
         return match ($e->reason) {
             'no_key'      => __('No Mouser API key stored.', 'taxapimouser'),
             'empty_query' => __('Nothing to search for.', 'taxapimouser'),
+            'busy'        => __('Too many calls just now; Mouser is left alone for a minute.', 'taxapimouser'),
+            /* translators: %s: the calls allowed per day */
+            'day_used'    => sprintf(__('The %s calls of today are used up; searches made before still show.', 'taxapimouser'), $e->detail),
             /* translators: %s: Mouser's message */
             'refused'     => sprintf(__('Mouser refused: %s', 'taxapimouser'), $e->detail),
             /* translators: %s: the transport error */
@@ -174,5 +188,23 @@ final class Plugin
         return '<ol><li>' . esc_html__('Let Mouser send its order mails to the mailbox of Taxmod Mail (or forward them there).', 'taxapimouser') . '</li><li>'
             . esc_html__('Keep this module active: Taxmod Mail hands every Mouser mail to it, and the proposals appear in the Inbox.', 'taxapimouser') . '</li></ol><p>'
             . esc_html__('For the search: enter the API key from My Mouser › APIs under «API»; the purchasing page of Taxmod Stock then shows Mouser offers per position. Cart and order history follow.', 'taxapimouser') . '</p>';
+    }
+
+    /** The key, sealed in the modeller's vault (D-951), a constant in wp-config.php first (D-944). */
+    public static function keys(): StoredSecrets
+    {
+        return new StoredSecrets(new StoredSecret('taxmod_mouser_key', 'mouser', 'TAXMOUSER_API_KEY'));
+    }
+
+    /**
+     * The breaks as read, «from quantity: price» — which one applies the purchasing page decides for the quantity bought.
+     *
+     * @param array<string, mixed> $offer
+     */
+    private static function breaks(array $offer): string
+    {
+        $breaks = array_map(static fn (array $b): string => $b[0] . ': ' . $b[1], (array) ($offer['breaks'] ?? []));
+
+        return $breaks === [] ? '—' : implode(' · ', $breaks) . ' ' . $offer['currency'];
     }
 }
