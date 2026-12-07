@@ -16,6 +16,8 @@ return [
         'Keep this module active: Taxmod Mail hands every Mouser mail to it, and the proposals appear in the Inbox.' => 'Dieses Modul aktiv lassen: Taxmod Mail gibt ihm jede Mouser-Mail, die Vorschläge erscheinen in der Inbox.',
         'Let Mouser send its order mails to the mailbox of Taxmod Mail (or forward them there).' => 'Mouser die Bestellmails an das Postfach von Taxmod Mail schicken lassen (oder dorthin weiterleiten).',
         'Maker'                                                                          => 'Hersteller',
+        'not asked — no API key stored (Configuration › Mouser)'                          => 'nicht gefragt – kein API-Schlüssel hinterlegt (Konfiguration › Mouser)',
+        'not asked — the Taxonomy Modeller is too old for limited calls'                  => 'nicht gefragt – Taxonomy Modeller zu alt für gebremste Abfragen',
         'Mouser no.'                                                                     => 'Mouser-Nr.',
         'Mouser not reachable: %s'                                                       => 'Mouser nicht erreichbar: %s',
         'Mouser refused: %s'                                                             => 'Mouser hat abgelehnt: %s',

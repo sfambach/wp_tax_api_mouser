@@ -19,7 +19,7 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION = '0.1.7';
+    public const VERSION = '0.1.8';
     /**
      * The oldest modeller this release stands on (U3, W1-07): the gate asks it and the notice names it, so the two cannot
      * drift. A plain string — read before the modeller is loaded, it must name none of its classes (outage of 26.11.2026).
@@ -75,11 +75,16 @@ final class Plugin
         $key    = self::keys();
 
         // D-1713: without the modeller's limited port no call goes out unbraked.
+        // Stefan 07.12. «da kommt aber nichts»: a supplier that does not ask says why, instead of an empty page.
         if (! Transport::available()) {
+            $offers['notes']['Mouser'] = __('not asked — the Taxonomy Modeller is too old for limited calls', 'taxapimouser');
+
             return $offers;
         }
 
         if ($key->values() === null) {
+            $offers['notes']['Mouser'] = __('not asked — no API key stored (Configuration › Mouser)', 'taxapimouser');
+
             return $offers;
         }
 
