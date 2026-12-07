@@ -75,11 +75,16 @@ final class Plugin
         $key    = self::keys();
 
         // D-1713: without the modeller's limited port no call goes out unbraked.
+        // Stefan 07.12. «da kommt aber nichts»: a supplier that does not ask says why, instead of an empty page.
         if (! Transport::available()) {
+            $offers['notes']['Mouser'] = __('not asked — the Taxonomy Modeller is too old for limited calls', 'taxapimouser');
+
             return $offers;
         }
 
         if ($key->values() === null) {
+            $offers['notes']['Mouser'] = __('not asked — no API key stored (Configuration › Mouser)', 'taxapimouser');
+
             return $offers;
         }
 
