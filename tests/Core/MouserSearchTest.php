@@ -29,6 +29,20 @@ final class MouserSearchTest extends TestCase
         self::assertSame([[1, '0.129'], [10, '0.081']], array_slice($offers[0]['breaks'], 0, 2));
     }
 
+    public function testAKeywordAsksForPartsInStockUnlessToldNot(): void
+    {
+        self::assertSame('InStock', MouserSearch::request('BC547')['body']['SearchByKeywordRequest']['searchOptions']);
+        self::assertArrayNotHasKey('searchOptions', MouserSearch::request('BC547', false)['body']['SearchByKeywordRequest']);
+    }
+
+    public function testOffersInStockComeFirstThenTheCheapest(): void
+    {
+        $o = static fn (string $n, int $stock, string $price): array => ['number' => $n, 'stock' => $stock, 'breaks' => [[1, $price]]];
+        $sorted = MouserSearch::cheapestFirst([$o('a', 0, '0.05'), $o('b', 10, '15.83'), $o('c', 5, '0.12'), ['number' => 'd', 'stock' => 3, 'breaks' => []]]);
+
+        self::assertSame(['c', 'b', 'd', 'a'], array_column($sorted, 'number'));
+    }
+
     public function testPricesInEveryNotation(): void
     {
         self::assertSame('0.129', MouserSearch::decimal('0,129 €'));

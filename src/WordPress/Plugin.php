@@ -19,7 +19,7 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION = '0.1.8';
+    public const VERSION = '0.1.9';
     /**
      * The oldest modeller this release stands on (U3, W1-07): the gate asks it and the notice names it, so the two cannot
      * drift. A plain string — read before the modeller is loaded, it must name none of its classes (outage of 26.11.2026).
@@ -116,7 +116,7 @@ final class Plugin
                 . '</td></tr></tbody></table>';
 
         $query = isset($_GET['taxapimouser_test']) ? sanitize_text_field(wp_unslash((string) $_GET['taxapimouser_test'])) : '';
-        $html .= '<h3>' . esc_html__('Test search', 'taxapimouser') . '</h3><p>' . ListPage::field(InputKind::Line, '', $query, ['id' => 'taxapimouser_test', 'placeholder' => 'BC547C']) . ' '
+        $html .= '<h3>' . esc_html__('Test search', 'taxapimouser') . '</h3><p>' . ListPage::field(InputKind::Line, '', $query === '' ? 'BC547' : $query, ['id' => 'taxapimouser_test', 'placeholder' => 'BC547C']) . ' '
             . ListPage::button(__('Search', 'taxapimouser'), action: 'taxapimouser-test') . '</p>';
         // D-1661: the button's act is the page again with the part number (assets/test-search.js), not the settings form.
         wp_enqueue_script('taxapimouser-test-search', plugins_url('assets/test-search.js', dirname(__DIR__, 2) . '/wp-tax-api-mouser.php'), [], self::VERSION, true);

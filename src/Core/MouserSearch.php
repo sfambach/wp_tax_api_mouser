@@ -20,16 +20,20 @@ final class MouserSearch
     public const MERCHANT = 'Mouser';
     public const BASE     = 'https://api.mouser.com/api/v1';
 
-    /** Offers shown per search; Mouser answers at most 50. */
-    private const RECORDS = 10;
+    /** Parts read per search; Mouser answers at most 50. More than shown, so the sort below has the cheap ones in stock (Stefan 12.12.). */
+    private const RECORDS = 50;
+
+    /** Offers shown per search. */
+    private const SHOWN = 10;
 
     /**
      * The path and body of a search: a Mouser number (it has a dash after the maker prefix, e.g. 637-BC547C) is looked up
-     * exactly, anything else by keyword.
+     * exactly, anything else by keyword — by default only parts in stock (Stefan 12.12.: the first hit was one at 15,83 € with
+     * none in stock); `$inStock` false asks without that filter, for when it finds nothing.
      *
      * @return array{path: string, body: array<string, mixed>}
      */
-    public static function request(string $query): array
+    public static function request(string $query, bool $inStock = true): array
     {
         $query = trim($query);
 
@@ -41,7 +45,7 @@ final class MouserSearch
             return ['path' => '/search/partnumber', 'body' => ['SearchByPartRequest' => ['mouserPartNumber' => $query, 'partSearchOptions' => 'Exact']]];
         }
 
-        return ['path' => '/search/keyword', 'body' => ['SearchByKeywordRequest' => ['keyword' => $query, 'records' => self::RECORDS, 'startingRecord' => 0]]];
+        return ['path' => '/search/keyword', 'body' => ['SearchByKeywordRequest' => ['keyword' => $query, 'records' => self::RECORDS, 'startingRecord' => 0] + ($inStock ? ['searchOptions' => 'InStock'] : [])]];
     }
 
     /**
@@ -83,7 +87,22 @@ final class MouserSearch
             ];
         }
 
-        return $out;
+        return self::cheapestFirst($out);
+    }
+
+    /**
+     * The offers in stock first, then the cheapest for a single piece (the price of the smallest break), at most {@see SHOWN}.
+     *
+     * @template T of array{stock: int, breaks: list<array{0: int, 1: string}>}
+     * @param list<T> $offers
+     * @return list<T>
+     */
+    public static function cheapestFirst(array $offers): array
+    {
+        $unit = static fn (array $o): float => $o['breaks'] === [] ? PHP_FLOAT_MAX : (float) $o['breaks'][0][1];
+        usort($offers, static fn (array $a, array $b): int => [$a['stock'] > 0 ? 0 : 1, $unit($a)] <=> [$b['stock'] > 0 ? 0 : 1, $unit($b)]);
+
+        return array_slice($offers, 0, self::SHOWN);
     }
 
     /**
