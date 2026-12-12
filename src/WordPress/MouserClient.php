@@ -6,6 +6,7 @@ use Taxmod\Core\Http\HttpRequest;
 use Taxmod\Core\Http\HttpTransport;
 use Taxmod\WordPress\Import\StoredSecrets;
 use TaxApiMouser\Core\MouserApiError;
+use TaxApiMouser\Core\MouserCart;
 use TaxApiMouser\Core\MouserSearch;
 
 /**
@@ -30,6 +31,27 @@ final class MouserClient
 
         // Stefan 12.12.: in stock first; where nothing is in stock, all parts, so the search never comes back empty for that.
         return $offers === [] && MouserSearch::request($query)['path'] === '/search/keyword' ? $this->ask($key, MouserSearch::request($query, false)) : $offers;
+    }
+
+    /**
+     * Stefan 12.12.: the rows into a new Mouser cart with the order key (`$this->keys` holds it). Never cached, never an order.
+     *
+     * @param list<array{number: string, quantity: float|int|string, ref?: string}> $rows
+     * @return array<string, mixed> see {@see MouserCart::result()}
+     */
+    public function cart(array $rows): array
+    {
+        $key      = ($this->keys->values()[0] ?? null) ?? throw MouserApiError::noKey();
+        $request  = MouserCart::request($rows);
+        $response = ($this->transport ?? Transport::make())->send(new HttpRequest('POST', MouserSearch::BASE . $request['path'] . '?apiKey=' . rawurlencode($key),
+            ['Content-Type' => 'application/json', 'Accept' => 'application/json'], (string) wp_json_encode($request['body'])));
+        $answer   = $response->json();
+
+        if ($answer === []) {
+            throw MouserApiError::unreachable('HTTP ' . $response->status);
+        }
+
+        return MouserCart::result($answer);
     }
 
     /**
