@@ -19,7 +19,7 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION = '0.1.9';
+    public const VERSION = '0.1.10';
     /**
      * The oldest modeller this release stands on (U3, W1-07): the gate asks it and the notice names it, so the two cannot
      * drift. A plain string — read before the modeller is loaded, it must name none of its classes (outage of 26.11.2026).
@@ -48,6 +48,8 @@ final class Plugin
 
             // D-1027 E6: Mouser's offers for a position of a demand, when a key is there.
             add_filter('taxmod_supplier_offers', [self::class, 'offers'], 10, 2);
+            // Stefan 12.12.: a draft of Taxmod Stock into a Mouser cart, with the order key; the order he places at Mouser.
+            add_filter('taxmod_supplier_cart', [self::class, 'cart'], 10, 3);
 
             $reader = new MouserMailParser(self::VERSION);
             add_filter('taxmail_parsers', static fn (array $parsers): array => [...$parsers, $reader]);
@@ -97,6 +99,38 @@ final class Plugin
         return $offers;
     }
 
+    /**
+     * `taxmod_supplier_cart`: the rows of a draft of «Mouser …» into a new Mouser cart. Another merchant's draft, or an answer
+     * already given, passes through; without an order key the answer says so.
+     *
+     * @param list<array{number: string, quantity: float|int|string, ref?: string}> $rows
+     * @return mixed null (not Mouser) or array{cart_key?, url?, total?, currency?, items?, errors: list<string>}
+     */
+    public static function cart(mixed $answer, string $merchant, array $rows): mixed
+    {
+        $name = mb_strtolower(trim($merchant));
+
+        if ($answer !== null || ($name !== 'mouser' && ! str_starts_with($name, 'mouser '))) {
+            return $answer;
+        }
+
+        if (self::orderKeys()->values() === null) {
+            return ['errors' => [__('no order key stored (Logistik › Einstellungen › Mouser)', 'taxapimouser')]];
+        }
+
+        if (! Transport::available()) {
+            return ['errors' => [__('the Taxonomy Modeller is too old for limited calls', 'taxapimouser')]];
+        }
+
+        try {
+            $cart = (new MouserClient(self::orderKeys()))->cart($rows);
+        } catch (MouserApiError $e) {
+            return ['errors' => [self::message($e)]];
+        }
+
+        return $cart + ['url' => 'https://www.mouser.de/Cart/?cartKey=' . rawurlencode((string) $cart['cart_key'])];
+    }
+
     /** The key (never shown again once stored) and a test search, which writes nothing. */
     private static function render(): string
     {
@@ -111,8 +145,17 @@ final class Plugin
             ? '<p>' . esc_html__('The key comes from TAXMOUSER_API_KEY in wp-config.php.', 'taxapimouser') . '</p>'
             : '<table class="form-table" role="presentation"><tbody><tr><th scope="row"><label for="taxapimouser_key">' . esc_html__('API key', 'taxapimouser') . '</label></th><td>'
                 . ListPage::field(InputKind::Secret, 'taxapimouser_key', '', ['id' => 'taxapimouser_key', 'size' => 40, 'placeholder' => $key->isStored() ? __('stored — leave empty to keep it', 'taxapimouser') : ''])
-                . '<p class="description">' . esc_html__('From My Mouser › APIs. It is stored encrypted. Mouser uses the same key for search, cart and order history once they are unlocked.', 'taxapimouser') . '</p>'
+                . '<p class="description">' . esc_html__('From My Mouser › APIs. It is stored encrypted. This is the search key.', 'taxapimouser') . '</p>'
                 . ($key->isStored() ? '<p><label>' . ListPage::field(InputKind::Flag, 'taxapimouser_forget') . ' ' . esc_html__('Delete the stored key', 'taxapimouser') . '</label></p>' : '')
+                . '</td></tr></tbody></table>';
+        $order = self::orderKeys();
+        // Stefan 12.12.: the second key of My Mouser › APIs, for the cart (the order itself is placed at Mouser).
+        $html .= $order->fromConstant()
+            ? '<p>' . esc_html__('The order key comes from TAXMOUSER_ORDER_KEY in wp-config.php.', 'taxapimouser') . '</p>'
+            : '<table class="form-table" role="presentation"><tbody><tr><th scope="row"><label for="taxapimouser_order_key">' . esc_html__('Order API key', 'taxapimouser') . '</label></th><td>'
+                . ListPage::field(InputKind::Secret, 'taxapimouser_order_key', '', ['id' => 'taxapimouser_order_key', 'size' => 40, 'placeholder' => $order->isStored() ? __('stored — leave empty to keep it', 'taxapimouser') : ''])
+                . '<p class="description">' . esc_html__('From My Mouser › APIs (Order API). Used only to put a purchase list into a new Mouser cart; nothing is ordered from here. Stored encrypted.', 'taxapimouser') . '</p>'
+                . ($order->isStored() ? '<p><label>' . ListPage::field(InputKind::Flag, 'taxapimouser_order_forget') . ' ' . esc_html__('Delete the stored order key', 'taxapimouser') . '</label></p>' : '')
                 . '</td></tr></tbody></table>';
 
         $query = isset($_GET['taxapimouser_test']) ? sanitize_text_field(wp_unslash((string) $_GET['taxapimouser_test'])) : '';
@@ -155,6 +198,18 @@ final class Plugin
      */
     private static function save(array $post): bool
     {
+        // Stefan 12.12.: the order key is kept or deleted on its own; an empty field keeps what is stored.
+        $order = self::orderKeys();
+        $typed = is_string($post['taxapimouser_order_key'] ?? null) ? trim(sanitize_text_field($post['taxapimouser_order_key'])) : '';
+
+        if (! $order->fromConstant()) {
+            if (! empty($post['taxapimouser_order_forget'])) {
+                $order->forget();
+            } elseif ($typed !== '') {
+                $order->save([$typed]);
+            }
+        }
+
         $key = self::keys();
 
         if ($key->fromConstant()) {
@@ -199,6 +254,12 @@ final class Plugin
     public static function keys(): StoredSecrets
     {
         return new StoredSecrets(new StoredSecret('taxmod_mouser_key', 'mouser', 'TAXMOUSER_API_KEY'));
+    }
+
+    /** Stefan 12.12.: Mouser's second key (Order API), for the cart only. */
+    public static function orderKeys(): StoredSecrets
+    {
+        return new StoredSecrets(new StoredSecret('taxmod_mouser_order_key', 'mouser', 'TAXMOUSER_ORDER_KEY'));
     }
 
     /**
