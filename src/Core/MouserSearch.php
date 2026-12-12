@@ -23,8 +23,11 @@ final class MouserSearch
     /** Parts read per search; Mouser answers at most 50. More than shown, so the sort below has the cheap ones in stock (Stefan 12.12.). */
     private const RECORDS = 50;
 
-    /** Offers shown per search. */
-    private const SHOWN = 10;
+    /**
+     * Offers shown per search. Stefan 12.12. «mich wundert, dass da keine anderen Teile auftauchen»: one part comes in several
+     * packagings (cut tape, reel, ammo), each its own number — ten were often one part; Taxmod Stock folds them to one row.
+     */
+    private const SHOWN = 25;
 
     /**
      * The path and body of a search: a Mouser number (it has a dash after the maker prefix, e.g. 637-BC547C) is looked up
