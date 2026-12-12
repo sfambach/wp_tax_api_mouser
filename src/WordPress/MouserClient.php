@@ -25,8 +25,19 @@ final class MouserClient
      */
     public function search(string $query): array
     {
-        $key = ($this->keys->values()[0] ?? null) ?? throw MouserApiError::noKey();
-        $request = MouserSearch::request($query);
+        $key    = ($this->keys->values()[0] ?? null) ?? throw MouserApiError::noKey();
+        $offers = $this->ask($key, MouserSearch::request($query));
+
+        // Stefan 12.12.: in stock first; where nothing is in stock, all parts, so the search never comes back empty for that.
+        return $offers === [] && MouserSearch::request($query)['path'] === '/search/keyword' ? $this->ask($key, MouserSearch::request($query, false)) : $offers;
+    }
+
+    /**
+     * @param array{path: string, body: array<string, mixed>} $request
+     * @return list<array<string, mixed>>
+     */
+    private function ask(string $key, array $request): array
+    {
         $cache   = 'taxmouser_s_' . md5($request['path'] . wp_json_encode($request['body']));
         $answer  = get_transient($cache);
 
