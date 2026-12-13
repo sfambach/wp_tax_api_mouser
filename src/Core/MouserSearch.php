@@ -26,8 +26,10 @@ final class MouserSearch
     /**
      * Offers shown per search. Stefan 12.12. «mich wundert, dass da keine anderen Teile auftauchen»: one part comes in several
      * packagings (cut tape, reel, ammo), each its own number — ten were often one part; Taxmod Stock folds them to one row.
+     * Stefan 13.12. «nur die 500er sollten priorisiert werden»: all that were read, so Taxmod Stock can put the ones naming the
+     * material's values first instead of losing them to 25 cheaper ones.
      */
-    private const SHOWN = 25;
+    private const SHOWN = self::RECORDS;
 
     /**
      * The path and body of a search: a Mouser number (it has a dash after the maker prefix, e.g. 637-BC547C) is looked up
