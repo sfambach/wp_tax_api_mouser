@@ -187,7 +187,7 @@ final class Plugin
         }
 
         // One table for every module's test search (D-1665): the shared grid, not a table of its own.
-        return $html . ListPage::grid([[__('Mouser no.', 'taxapimouser')], [__('Maker', 'taxapimouser')], [__('Description', 'taxapimouser')],
+        return $html . \Taxmod\WordPress\Admin\Table::plain([[__('Mouser no.', 'taxapimouser')], [__('Maker', 'taxapimouser')], [__('Description', 'taxapimouser')],
             [__('In stock', 'taxapimouser')], [__('Price breaks', 'taxapimouser')]], $rows, __('Nothing found.', 'taxapimouser'));
     }
 
