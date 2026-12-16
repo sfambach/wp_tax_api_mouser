@@ -143,20 +143,18 @@ final class Plugin
 
         $html .= $key->fromConstant()
             ? '<p>' . esc_html__('The key comes from TAXMOUSER_API_KEY in wp-config.php.', 'taxapimouser') . '</p>'
-            : '<table class="form-table" role="presentation"><tbody><tr><th scope="row"><label for="taxapimouser_key">' . esc_html__('API key', 'taxapimouser') . '</label></th><td>'
-                . ListPage::field(InputKind::Secret, 'taxapimouser_key', '', ['id' => 'taxapimouser_key', 'size' => 40, 'placeholder' => $key->isStored() ? __('stored — leave empty to keep it', 'taxapimouser') : ''])
-                . '<p class="description">' . esc_html__('From My Mouser › APIs. It is stored encrypted. This is the search key.', 'taxapimouser') . '</p>'
-                . ($key->isStored() ? '<p><label>' . ListPage::field(InputKind::Flag, 'taxapimouser_forget') . ' ' . esc_html__('Delete the stored key', 'taxapimouser') . '</label></p>' : '')
-                . '</td></tr></tbody></table>';
+            : ListPage::settings([
+                ['label' => __('API key', 'taxapimouser'), 'control' => ListPage::field(InputKind::Secret, 'taxapimouser_key', '', ['id' => 'taxapimouser_key', 'size' => 40, 'placeholder' => $key->isStored() ? __('stored — leave empty to keep it', 'taxapimouser') : '']), 'for' => 'taxapimouser_key', 'hint' => __('From My Mouser › APIs. It is stored encrypted. This is the search key.', 'taxapimouser')],
+                ...($key->isStored() ? [['label' => __('Delete the stored key', 'taxapimouser'), 'control' => ListPage::field(InputKind::Flag, 'taxapimouser_forget')]] : []),
+            ]);
         $order = self::orderKeys();
         // Stefan 12.12.: the second key of My Mouser › APIs, for the cart (the order itself is placed at Mouser).
         $html .= $order->fromConstant()
             ? '<p>' . esc_html__('The order key comes from TAXMOUSER_ORDER_KEY in wp-config.php.', 'taxapimouser') . '</p>'
-            : '<table class="form-table" role="presentation"><tbody><tr><th scope="row"><label for="taxapimouser_order_key">' . esc_html__('Order API key', 'taxapimouser') . '</label></th><td>'
-                . ListPage::field(InputKind::Secret, 'taxapimouser_order_key', '', ['id' => 'taxapimouser_order_key', 'size' => 40, 'placeholder' => $order->isStored() ? __('stored — leave empty to keep it', 'taxapimouser') : ''])
-                . '<p class="description">' . esc_html__('From My Mouser › APIs (Order API). Used only to put a purchase list into a new Mouser cart; nothing is ordered from here. Stored encrypted.', 'taxapimouser') . '</p>'
-                . ($order->isStored() ? '<p><label>' . ListPage::field(InputKind::Flag, 'taxapimouser_order_forget') . ' ' . esc_html__('Delete the stored order key', 'taxapimouser') . '</label></p>' : '')
-                . '</td></tr></tbody></table>';
+            : ListPage::settings([
+                ['label' => __('Order API key', 'taxapimouser'), 'control' => ListPage::field(InputKind::Secret, 'taxapimouser_order_key', '', ['id' => 'taxapimouser_order_key', 'size' => 40, 'placeholder' => $order->isStored() ? __('stored — leave empty to keep it', 'taxapimouser') : '']), 'for' => 'taxapimouser_order_key', 'hint' => __('From My Mouser › APIs (Order API). Used only to put a purchase list into a new Mouser cart; nothing is ordered from here. Stored encrypted.', 'taxapimouser')],
+                ...($order->isStored() ? [['label' => __('Delete the stored order key', 'taxapimouser'), 'control' => ListPage::field(InputKind::Flag, 'taxapimouser_order_forget')]] : []),
+            ]);
 
         $query = isset($_GET['taxapimouser_test']) ? sanitize_text_field(wp_unslash((string) $_GET['taxapimouser_test'])) : '';
         $html .= '<h3>' . esc_html__('Test search', 'taxapimouser') . '</h3><p>' . ListPage::field(InputKind::Line, '', $query === '' ? 'BC547' : $query, ['id' => 'taxapimouser_test', 'placeholder' => 'BC547C']) . ' '

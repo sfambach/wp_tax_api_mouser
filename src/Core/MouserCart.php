@@ -27,7 +27,7 @@ final class MouserCart
 
         foreach ($rows as $row) {
             $number   = trim((string) $row['number']);
-            $quantity = (int) ceil((float) str_replace(',', '.', (string) $row['quantity']));
+            $quantity = (int) ceil((float) \Taxmod\Core\Renderer\DecimalText::typed((string) $row['quantity']));
 
             if ($number === '' || $quantity < 1) {
                 continue;
