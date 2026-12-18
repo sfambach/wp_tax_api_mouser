@@ -29,6 +29,13 @@ final class MouserMailParserTest extends TestCase
         self::assertSame([['title' => 'LM317TG Linear Voltage Regulator', 'quantity' => 5.0, 'unit_price' => '0.61', 'article_number' => '595-LM317TG']], $order['lines']);
     }
 
+    public function testCustomerServiceQuestionIsAnOtherMailOfItsOrder(): void
+    {
+        $order = self::read('m2');
+
+        self::assertSame(['283436867', 'other', []], [$order['order_number'], $order['kind'], $order['lines']]);
+    }
+
     public function testItNamesWhatItReads(): void
     {
         self::assertNotSame([], (new MouserMailParser('1.2.3'))->kinds());
