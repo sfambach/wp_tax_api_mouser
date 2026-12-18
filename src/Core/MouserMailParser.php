@@ -41,7 +41,11 @@ final class MouserMailParser extends ShopMailParser
 
         $lines = $mail->lines();
 
-        if (preg_match('/(?:order|Bestellung|Purchase Order)\s+(\d{8})/', $mail->subject, $match) !== 1
+        // F32 (Stefan 17.12.): customer service writes «Mouser PL 283436867 PO 1417385 Weborder 1417385» — «PL» is Mouser's
+        // order number, the one the order carries (live order 135927: 283436867); such a mail asks something and writes nothing
+        // (kind «other»): the inbox keeps it open and the order shows «!» until he discards it.
+        if (preg_match('/\bPL\s+(\d{8,9})\b/', $mail->subject, $match) !== 1
+            && preg_match('/(?:order|Bestellung|Purchase Order)\s+(\d{8})/', $mail->subject, $match) !== 1
             && preg_match('/(?:Web Order Number|Purchase Order Number|Web-Bestellnummer|Bestellnummer)[^\n]*\n:?\s*(\d{8})/', implode("\n", $lines), $match) !== 1) {
             return new OrderProposal($this->shopName(), '', ProposalKind::NoReceipt);
         }
