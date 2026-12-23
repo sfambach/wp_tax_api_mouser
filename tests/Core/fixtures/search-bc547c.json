@@ -11,6 +11,8 @@
     "Min": "1",
     "Mult": "1",
     "MouserPartNumber": "637-BC547C",
+    "ImagePath": "https://www.mouser.com/images/diotec/images/to-92_t.jpg",
+    "DataSheetUrl": "https://www.mouser.com/datasheet/2/115/BC546-1918734.pdf",
     "PriceBreaks": [
      {
       "Quantity": 1,

@@ -89,6 +89,9 @@ final class MouserSearch
                 'min'          => max(1, (int) ($part['Min'] ?? 1)),
                 'mult'         => max(1, (int) ($part['Mult'] ?? 1)),
                 'url'          => (string) ($part['ProductDetailUrl'] ?? ''),
+                // Plan 2.0 item 75: picture and datasheet for «Neues Material aus Teilenummer».
+                'image'        => trim((string) ($part['ImagePath'] ?? '')),
+                'datasheet'    => trim((string) ($part['DataSheetUrl'] ?? '')),
             ];
         }
 
