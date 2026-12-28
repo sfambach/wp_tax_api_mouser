@@ -86,6 +86,8 @@ final class MouserSearch
                 'stock'        => (int) ($part['AvailabilityInStock'] ?? 0),
                 'breaks'       => $breaks,
                 'currency'     => $currency,
+                // Lager 28.12. (cost price with tax): the Search API quotes without VAT.
+                'net'          => true,
                 'min'          => max(1, (int) ($part['Min'] ?? 1)),
                 'mult'         => max(1, (int) ($part['Mult'] ?? 1)),
                 'url'          => (string) ($part['ProductDetailUrl'] ?? ''),

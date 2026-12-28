@@ -26,6 +26,8 @@ final class MouserSearchTest extends TestCase
 
         self::assertSame('637-BC547C', $offers[0]['number']);
         self::assertSame(['Mouser', 'BC547C', 20280, '0.081', 'EUR'], [$offers[0]['merchant'], $offers[0]['maker_number'], $offers[0]['stock'], $offers[0]['breaks'][1][1], $offers[0]['currency']]);
+        // Lager 28.12.: the price comes without VAT, the comparison puts it on.
+        self::assertTrue($offers[0]['net']);
         self::assertSame([[1, '0.129'], [10, '0.081']], array_slice($offers[0]['breaks'], 0, 2));
         // Plan 2.0 item 75: picture and datasheet travel with the offer.
         self::assertSame(['https://www.mouser.com/images/diotec/images/to-92_t.jpg', 'https://www.mouser.com/datasheet/2/115/BC546-1918734.pdf'], [$offers[0]['image'], $offers[0]['datasheet']]);
